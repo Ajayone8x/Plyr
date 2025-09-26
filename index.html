@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Stream</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  
+  <link rel="stylesheet" href="https://cdn.plyr.io/3.7.8/plyr.css" />
+
+  <style>
+    :root {
+      --background-start: #1a2035;
+      --background-end: #0a0d14;
+      --accent-color: #0096ff;
+      --text-color: #f0f0f0;
+      --card-bg: rgba(255, 255, 255, 0.05);
+      --card-border: rgba(255, 255, 255, 0.1);
+      --card-hover: rgba(255, 255, 255, 0.1);
+      --plyr-color-main: var(--accent-color); /* Theme Plyr player */
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at top, var(--background-start), var(--background-end));
+      font-family: 'Inter', system-ui, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-color);
+    }
+
+    .container {
+      width: 90%;
+      max-width: 500px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem; /* 24px */
+      align-items: center;
+    }
+
+    /* Player Container Styling */
+    .player-container {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 16px;
+      overflow: hidden; /* This is key to round the video corners */
+      border: 1px solid rgba(0, 150, 255, 0.3);
+      box-shadow: 0 0 15px rgba(0, 150, 255, 0.2), 0 0 40px rgba(0, 150, 255, 0.1);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      animation: fadeInUp 0.5s ease-out 0.2s backwards;
+    }
+    
+    .player-container:hover {
+      transform: translateY(-5px) scale(1.02);
+      box-shadow: 0 0 25px rgba(0, 150, 255, 0.4), 0 0 60px rgba(0, 150, 255, 0.2);
+    }
+
+    .plyr {
+        width: 100%;
+        height: 100%;
+    }
+
+    /* Action Buttons (Share/Telegram) */
+    .action-card {
+      width: 100%;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 0.75rem 1rem;
+      backdrop-filter: blur(10px);
+      text-align: center;
+      transition: background 0.3s ease, transform 0.3s ease;
+      cursor: pointer;
+    }
+
+    .action-card:hover {
+      background: var(--card-hover);
+      transform: translateY(-3px);
+    }
+
+    .action-card a, .action-card button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      color: var(--text-color);
+      text-decoration: none;
+      font-size: 1rem;
+      font-weight: 500;
+      background: none;
+      border: none;
+      width: 100%;
+      padding: 0.5rem;
+      cursor: pointer;
+    }
+
+    .share-card { animation: fadeInUp 0.5s ease-out 0s backwards; }
+    .telegram-card {
+      animation: fadeInUp 0.5s ease-out 0.4s backwards;
+      border-color: var(--accent-color);
+      background: linear-gradient(45deg, rgba(0, 150, 255, 0.1), rgba(0, 150, 255, 0.2));
+    }
+    .telegram-card:hover { background: linear-gradient(45deg, rgba(0, 150, 255, 0.2), rgba(0, 150, 255, 0.3)); }
+    .telegram-card a { font-weight: 700; color: #fff; }
+
+    /* --- NEW: Telegram Popup Styles --- */
+    .popup-overlay {
+        position: fixed;
+        inset: 0;
+        background-color: rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(8px);
+        z-index: 1000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.4s ease, visibility 0s 0.4s;
+    }
+    .popup-overlay.show {
+        opacity: 1;
+        visibility: visible;
+        transition: opacity 0.4s ease;
+    }
+    .popup-card {
+        background-color: #1e293b;
+        border: 1px solid var(--card-border);
+        border-radius: 20px;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        width: 90%;
+        max-width: 380px;
+        padding: 2rem;
+        text-align: center;
+        transform: scale(0.95);
+        opacity: 0;
+        transition: transform 0.4s cubic-bezier(0.215, 0.610, 0.355, 1), opacity 0.4s ease;
+    }
+    .popup-overlay.show .popup-card {
+        transform: scale(1);
+        opacity: 1;
+    }
+    .popup-card .icon {
+        font-size: 4rem;
+        color: var(--accent-color);
+        margin-bottom: 1rem;
+    }
+    .popup-card h3 {
+        font-size: 1.75rem;
+        font-weight: 700;
+        margin: 0 0 0.5rem 0;
+        color: #fff;
+    }
+    .popup-card p {
+        color: #94a3b8;
+        margin: 0 0 1.5rem 0;
+    }
+    .popup-buttons {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+    .popup-buttons a, .popup-buttons button {
+        padding: 0.8rem 1rem;
+        border-radius: 10px;
+        border: none;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        text-decoration: none;
+    }
+    .popup-join-btn {
+        background: var(--accent-color);
+        color: #fff;
+    }
+    .popup-join-btn:hover {
+        background: #33abff;
+        transform: scale(1.03);
+    }
+    .popup-close-btn {
+        background: #334155;
+        color: #cbd5e1;
+    }
+    .popup-close-btn:hover {
+        background: #475569;
+    }
+
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="action-card share-card">
+      <button onclick="sharePage()">
+        <i class="fa-solid fa-share-nodes"></i>
+        <span>Share Stream with your friends🤍</span>
+      </button>
+    </div>
+
+    <div class="player-container">
+        <video id="player" playsinline controls></video>
+    </div>
+    
+    <div class="action-card telegram-card">
+      <a href="https://t.me/+xdQNNePetGxjYjI1" target="_blank">
+        <i class="fa-brands fa-telegram"></i>
+        <span>Join Telegram Channel</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="popup-overlay" id="telegramPopup">
+    <div class="popup-card">
+        <div class="icon"><i class="fa-brands fa-telegram"></i></div>
+        <h3>Never Miss an Update!</h3>
+        <p>Join our official Telegram channel for the latest stream links and news.</p>
+        <div class="popup-buttons">
+            <a href="https://t.me/+xdQNNePetGxjYjI1" target="_blank" class="popup-join-btn">Join Channel</a>
+            <button class="popup-close-btn" id="popupCloseBtn">Maybe Later</button>
+        </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.plyr.io/3.7.8/plyr.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  
+  <script>
+    // --- Share Function ---
+    function sharePage() {
+      if (navigator.share) {
+        navigator.share({
+          title: document.title,
+          text: 'Watch the live stream!',
+          url: window.location.href
+        }).catch(console.error);
+      } else {
+        navigator.clipboard.writeText(window.location.href).then(() => {
+          alert('Page link copied to clipboard!');
+        }).catch(err => {
+          console.error('Failed to copy: ', err);
+          alert('Failed to copy link.');
+        });
+      }
+    }
+
+    // --- Plyr Player Initialization ---
+    document.addEventListener('DOMContentLoaded', () => {
+        const source = 'https://bcovlive-a.akamaihd.net/f5fec2a70fa64f86a1bc3ee42e94e355/ap-southeast-2/5833133821001/playlist.m3u8';
+        const video = document.getElementById('player');
+        const player = new Plyr(video, { /* Plyr options can go here */ });
+
+        if (Hls.isSupported()) {
+            const hls = new Hls();
+            hls.loadSource(source);
+            hls.attachMedia(video);
+            window.hls = hls;
+        } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+            video.src = source;
+        }
+    });
+
+    // --- Telegram Popup Logic ---
+    const telegramPopup = document.getElementById('telegramPopup');
+    const popupCloseBtn = document.getElementById('popupCloseBtn');
+
+    // Show popup after 3 seconds
+    setTimeout(() => {
+        telegramPopup.classList.add('show');
+    }, 3000);
+
+    // Close popup when button is clicked
+    popupCloseBtn.addEventListener('click', () => {
+        telegramPopup.classList.remove('show');
+    });
+
+    // Optional: Close popup when clicking the dark overlay
+    telegramPopup.addEventListener('click', (event) => {
+        if (event.target === telegramPopup) {
+            telegramPopup.classList.remove('show');
+        }
+    });
+  </script>
+</body>
+</html>
